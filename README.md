@@ -83,7 +83,7 @@ Configure these GitHub Actions secrets in the `production` environment:
 | `AZURE_WEBAPP_NAME` | App Service resource name |
 | `AZURE_WEBAPP_URL` | Deployed HTTPS catalog URL |
 
-Set `NEON_CONNECTION_STRING` directly in the App Service configuration; do not store it in GitHub or commit it. The Neon deployment workflow does not run SQL Server migrations. When configured, the application initializes its PostgreSQL schema at startup with EF Core `EnsureCreated`.
+Set `NEON_CONNECTION_STRING` directly in the App Service configuration; do not store it in GitHub or commit it. The Neon deployment workflow does not run SQL Server migrations. When configured, the application initializes its PostgreSQL schema at startup with EF Core `EnsureCreated`. Event schedule and audit `DateTime` values use PostgreSQL `timestamp without time zone` to preserve campus-local wall-clock times; startup converts any earlier time-zone-aware columns to Puerto Rico local time.
 
 The `CEMS-GitHub-OIDC` app registration must have a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:DavG2501@318819655/campus-events@1352916028:environment:production`.
 

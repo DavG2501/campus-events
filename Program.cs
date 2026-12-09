@@ -153,6 +153,33 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["NEON_CONNECTION_STRING"]))
     var neonContext = neonScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await neonContext.Database.EnsureCreatedAsync();
     await neonContext.Database.ExecuteSqlRawAsync(
+        """
+        DO $$
+        DECLARE
+            date_column record;
+        BEGIN
+            FOR date_column IN
+                SELECT table_name, column_name
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND data_type = 'timestamp with time zone'
+                  AND (
+                      (table_name = 'Events' AND column_name IN ('StartDateTime', 'EndDateTime', 'CreatedAt'))
+                      OR (table_name = 'Registrations' AND column_name = 'CreatedAt')
+                  )
+            LOOP
+                EXECUTE format(
+                    'ALTER TABLE %I.%I ALTER COLUMN %I TYPE timestamp without time zone USING %I AT TIME ZONE %L',
+                    current_schema(),
+                    date_column.table_name,
+                    date_column.column_name,
+                    date_column.column_name,
+                    'America/Puerto_Rico');
+            END LOOP;
+        END
+        $$;
+        """);
+    await neonContext.Database.ExecuteSqlRawAsync(
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Categories_Name_CaseInsensitive" ON "Categories" (LOWER("Name"));""");
 }
 

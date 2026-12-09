@@ -49,6 +49,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 			entity.Property(eventItem => eventItem.Description).IsRequired();
 			entity.Property(eventItem => eventItem.Location).IsRequired();
 
+			if (Database.IsNpgsql())
+			{
+				entity.Property(eventItem => eventItem.StartDateTime).HasColumnType("timestamp without time zone");
+				entity.Property(eventItem => eventItem.EndDateTime).HasColumnType("timestamp without time zone");
+				entity.Property(eventItem => eventItem.CreatedAt).HasColumnType("timestamp without time zone");
+			}
+
 			entity.HasOne(eventItem => eventItem.Category)
 				.WithMany(category => category.Events)
 				.HasForeignKey(eventItem => eventItem.CategoryId)
@@ -80,6 +87,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
 		modelBuilder.Entity<Registration>(entity =>
 		{
+			if (Database.IsNpgsql())
+			{
+				entity.Property(registration => registration.CreatedAt).HasColumnType("timestamp without time zone");
+			}
+
 			entity.HasOne(registration => registration.User)
 				.WithMany(user => user.Registrations)
 				.HasForeignKey(registration => registration.UserId)

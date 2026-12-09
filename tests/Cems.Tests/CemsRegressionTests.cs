@@ -98,6 +98,14 @@ public class CemsRegressionTests
         Assert.Contains("\"StartDateTime\" < \"EndDateTime\"", createScript);
         Assert.Contains("\"Capacity\" > 0", createScript);
         Assert.DoesNotContain("[StartDateTime]", createScript);
+        Assert.Equal("timestamp without time zone", context.Model.FindEntityType(typeof(Event))!
+            .FindProperty(nameof(Event.StartDateTime))!.GetColumnType());
+        Assert.Equal("timestamp without time zone", context.Model.FindEntityType(typeof(Event))!
+            .FindProperty(nameof(Event.EndDateTime))!.GetColumnType());
+        Assert.Equal("timestamp without time zone", context.Model.FindEntityType(typeof(Event))!
+            .FindProperty(nameof(Event.CreatedAt))!.GetColumnType());
+        Assert.Equal("timestamp without time zone", context.Model.FindEntityType(typeof(Registration))!
+            .FindProperty(nameof(Registration.CreatedAt))!.GetColumnType());
     }
 
     [Fact]
