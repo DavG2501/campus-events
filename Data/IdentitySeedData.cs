@@ -16,13 +16,12 @@ public static class IdentitySeedData
 
 	public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration)
 	{
-		var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 		var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 
 		var logger = services.GetRequiredService<ILoggerFactory>()
 			.CreateLogger("IdentitySeedData");
 
-		await EnsureRoleAsync(roleManager, RoleNames.Administrator);
+		await EnsureRolesAsync(services);
 
 		var administratorEmail = configuration["SeedAccounts:Administrator:Email"];
 		var administratorPassword = configuration["SeedAccounts:Administrator:Password"];
@@ -40,8 +39,6 @@ public static class IdentitySeedData
 			await EnsureAdministratorAsync(userManager, administratorEmail!, administratorPassword!);
 		}
 
-		await EnsureRoleAsync(roleManager, RoleNames.Organizer);
-
 		if (!canSeedClassroomAccounts)
 		{
 			logger.LogWarning(
@@ -55,12 +52,21 @@ public static class IdentitySeedData
 		await EnsureOrganizerAsync(userManager, organizerEmail!, organizerPassword!);
 	}
 
-	public static async Task PromoteExistingAdministratorAsync(IServiceProvider services, string email)
+	public static async Task EnsureRolesAsync(IServiceProvider services)
 	{
 		var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+
+		await EnsureRoleAsync(roleManager, RoleNames.Administrator);
+		await EnsureRoleAsync(roleManager, RoleNames.Organizer);
+	}
+
+	public static async Task PromoteExistingAdministratorAsync(IServiceProvider services, string email)
+	{
 		var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
 		var logger = services.GetRequiredService<ILoggerFactory>()
 			.CreateLogger("IdentitySeedData");
+
+		await EnsureRolesAsync(services);
 
 		var user = await userManager.FindByEmailAsync(email);
 		if (user is null)
@@ -68,8 +74,6 @@ public static class IdentitySeedData
 			throw new InvalidOperationException(
 				"Administrator bootstrap failed because no existing account matches the configured email. Register the account before enabling BootstrapAdmin:Email.");
 		}
-
-		await EnsureRoleAsync(roleManager, RoleNames.Administrator);
 
 		if (!await userManager.IsInRoleAsync(user, RoleNames.Administrator))
 		{

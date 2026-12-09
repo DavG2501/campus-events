@@ -235,11 +235,16 @@ public class CemsRegressionTests
         var createResult = await userManager.CreateAsync(user, "CampusAdmin123!");
         Assert.True(createResult.Succeeded, string.Join("; ", createResult.Errors.Select(error => error.Description)));
 
+        await IdentitySeedData.EnsureRolesAsync(scope.ServiceProvider);
+        var organizerResult = await userManager.AddToRoleAsync(user, RoleNames.Organizer);
+        Assert.True(organizerResult.Succeeded, string.Join("; ", organizerResult.Errors.Select(error => error.Description)));
+
         await IdentitySeedData.PromoteExistingAdministratorAsync(
             scope.ServiceProvider,
             "admin@example.test");
 
         Assert.True(await userManager.IsInRoleAsync(user, RoleNames.Administrator));
+        Assert.True(await userManager.IsInRoleAsync(user, RoleNames.Organizer));
         Assert.True(await userManager.CheckPasswordAsync(user, "CampusAdmin123!"));
     }
 
