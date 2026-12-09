@@ -68,7 +68,7 @@ Get-FileHash .\cems-release.zip -Algorithm SHA256
 
 ## Azure deployment
 
-The repository includes candidate infrastructure and deployment automation:
+The repository includes infrastructure and deployment automation. CI deploys automatically when changes are pushed to `main`; the same workflow can also be run manually:
 
 - `infrastructure/main.bicep`
 - `.github/workflows/cems-deploy-azure.yml`
