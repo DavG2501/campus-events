@@ -6,18 +6,32 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.HttpLogging;
+using Npgsql.EntityFrameworkCore.PostgreSQL;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 
 var connectionString =
-    builder.Configuration.GetConnectionString("DefaultConnection")
+    builder.Configuration["NEON_CONNECTION_STRING"]
+    ?? builder.Configuration.GetConnectionString("DefaultConnection")
     ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' was not found.");
+        "No Neon or SQL Server connection string was configured.");
+
+var isNeon = !string.IsNullOrWhiteSpace(builder.Configuration["NEON_CONNECTION_STRING"])
+    || builder.Configuration["DatabaseProvider"]?.Equals("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+{
+    if (isNeon)
+    {
+        options.UseNpgsql(connectionString);
+    }
+    else
+    {
+        options.UseSqlServer(connectionString);
+    }
+});
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -98,6 +112,13 @@ app.UseAuthorization();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration["NEON_CONNECTION_STRING"]))
+{
+    using var neonScope = app.Services.CreateScope();
+    var neonContext = neonScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await neonContext.Database.EnsureCreatedAsync();
+}
 
 if (app.Environment.IsDevelopment())
 {
