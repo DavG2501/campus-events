@@ -21,6 +21,40 @@ var connectionString =
 var isNeon = !string.IsNullOrWhiteSpace(builder.Configuration["NEON_CONNECTION_STRING"])
     || builder.Configuration["DatabaseProvider"]?.Equals("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
 
+if (isNeon)
+{
+    connectionString = connectionString.Trim().Trim('"', '\'');
+    if (connectionString.StartsWith("psql ", StringComparison.OrdinalIgnoreCase))
+    {
+        connectionString = connectionString["psql ".Length..].Trim().Trim('"', '\'');
+    }
+    if (connectionString.StartsWith("jdbc:", StringComparison.OrdinalIgnoreCase))
+    {
+        connectionString = connectionString["jdbc:".Length..];
+    }
+
+    if (connectionString.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase))
+    {
+        connectionString = "postgresql://" + connectionString["postgres://".Length..];
+    }
+
+    if (connectionString.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        var uri = new Uri(connectionString);
+        var userInfo = Uri.UnescapeDataString(uri.UserInfo).Split(':', 2);
+        var builderPostgres = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+            Host = uri.Host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Database = uri.AbsolutePath.Trim('/'),
+            Username = userInfo.First(),
+            Password = userInfo.Length > 1 ? userInfo[1] : string.Empty,
+            SslMode = Npgsql.SslMode.Require
+        };
+        connectionString = builderPostgres.ConnectionString;
+    }
+}
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     if (isNeon)
