@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace CampusEvents.Controllers;
 
@@ -143,9 +144,14 @@ public class AdminCategoriesController : Controller
 		if (string.IsNullOrWhiteSpace(model.Name)) return;
 		var candidateName = model.Name.Trim();
 
-		var duplicateExists = await _context.Categories.AsNoTracking()
-			.AnyAsync(category => (!excludedCategoryId.HasValue || category.Id != excludedCategoryId.Value) &&
-				EF.Functions.Collate(category.Name, ApplicationDbContext.CategoryNameCollation) == candidateName);
+		var isPostgres = _context.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+		var duplicateExists = isPostgres
+			? await _context.Categories.AsNoTracking()
+				.AnyAsync(category => (!excludedCategoryId.HasValue || category.Id != excludedCategoryId.Value) &&
+					category.Name.ToLower() == candidateName.ToLower())
+			: await _context.Categories.AsNoTracking()
+				.AnyAsync(category => (!excludedCategoryId.HasValue || category.Id != excludedCategoryId.Value) &&
+					EF.Functions.Collate(category.Name, ApplicationDbContext.CategoryNameCollation) == candidateName);
 
 		if (duplicateExists)
 		{

@@ -2,6 +2,8 @@ using CampusEvents.Data;
 using CampusEvents.Models;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using System.Data;
 
 namespace CampusEvents.Services;
 
@@ -27,9 +29,13 @@ public class RegistrationService
 
 	public async Task<RegistrationAttemptStatus> TryRegisterAsync(string userId, int eventId)
 	{
-		await using var transaction = await _context.Database.BeginTransactionAsync();
+		var isPostgres = _context.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true;
+		await using var transaction = await _context.Database.BeginTransactionAsync(
+			isPostgres ? IsolationLevel.Serializable : IsolationLevel.ReadCommitted);
 
-		var eventItem = await _context.Events.FromSqlInterpolated($@"
+		var eventItem = isPostgres
+			? await _context.Events.SingleOrDefaultAsync(item => item.Id == eventId)
+			: await _context.Events.FromSqlInterpolated($@"
                 SELECT *
                 FROM [Events] WITH (UPDLOCK, HOLDLOCK)
                 WHERE [Id] = {eventId}").SingleOrDefaultAsync();
@@ -94,6 +100,8 @@ public class RegistrationService
 	private static bool IsUniqueRegistrationViolation(DbUpdateException exception)
 	{
 		return exception.InnerException is SqlException sqlException &&
-			(sqlException.Number == 2601 || sqlException.Number == 2627);
+			(sqlException.Number == 2601 || sqlException.Number == 2627)
+			|| exception.InnerException is PostgresException postgresException &&
+				postgresException.SqlState == PostgresErrorCodes.UniqueViolation;
 	}
 }
