@@ -398,6 +398,7 @@ FodyWeavers.xsd
 # CEMS generated release and test evidence
 cems-release.zip
 cems-release.sha256
+cems-manual-deploy.zip
 publish/
 **/TestResults/
 

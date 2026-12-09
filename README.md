@@ -88,13 +88,20 @@ Before running the deployment, validate a no-charge or approved-cost Azure plan,
 
 ## Deployment URL evidence
 
-After an approved Azure deployment succeeds, record the URL and workflow IDs below. Do not claim cloud verification until this section contains a live URL and executed evidence.
+Azure deployment evidence recorded on 2026-12-08:
 
-- Working deployment URL: **PENDING - not yet verified**
-- Successful CI run: **PENDING**
-- Successful CD run: **PENDING**
-- Commit SHA: **PENDING**
-- Database migration state: **PENDING**
+- Working App Service URL: [https://campus-events-dg.azurewebsites.net](https://campus-events-dg.azurewebsites.net)
+- App Service: `campus-events-dg`
+- Resource group: `rg-cems`
+- Region: `East US`
+- Plan: `campus-events-dg-plan` (`F1 Free`)
+- HTTPS-only: enabled
+- Successful manual deployment ID: `c2ca41d897124fa2a72649db5841f7cf`
+- Successful CI run: [48201458338](https://github.com/DavG2501/campus-events/actions/runs/48201458338)
+- Commit SHA: `966ae5d02bc030a089f723ca3af2338d207a4d12`
+- `/Events` smoke result: **HTTP 500 - SQL persistence is pending**
+- Database migration state: **PENDING - Azure SQL Free was unavailable in the checked regions**
+- Automated CD run: **PENDING - requires an approved Azure SQL migration connection**
 
 ## Repository evidence
 
