@@ -2,7 +2,7 @@
 
 | Requirement | Implementation | Evidence | Status |
 | --- | --- | --- | --- |
-| AC-001 to AC-007 | Controllers, Views | Manual tests | VERIFIED |
-| AC-010 | Unit tests | Pending tests folder | PARTIAL |
-| AC-012 | Deployment | Local deployment verified | VERIFIED |
-| AC-012 (Release Artifact) | `dotnet publish` + `Compress-Archive` | SHA-256: 696C4B8EB6D372F340C6BD8D0475539399581EC6A64F1EF447887EB953B66CD7 | VERIFIED |
+| AC-001 to AC-009 | Controllers, Views, EF Core | Source implementation and regression tests | VERIFIED LOCALLY |
+| AC-010 | `tests/Cems.Tests` | 2026-12-08 Release run: 9 passed, 0 failed, 0 skipped; CI TRX artifact | PARTIAL - SQL concurrency evidence pending |
+| AC-012 | Azure workflow and Bicep | Live URL and successful workflow required | PENDING |
+| AC-012 (Release Artifact) | `dotnet publish` + `Compress-Archive` | SHA-256: 12B3FAAAEE48238538B0D6A5EB00A6A49A7E74A7A5E3FBF1B0768AC058C4522F | LOCAL VERIFIED |

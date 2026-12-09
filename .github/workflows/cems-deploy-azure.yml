@@ -1,0 +1,78 @@
+name: CEMS Deploy Azure
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: windows-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and test
+        shell: pwsh
+        run: |
+          dotnet restore .\Cems.slnx
+          dotnet build .\Cems.slnx -c Release --no-restore
+          dotnet test .\Cems.slnx -c Release --no-build
+
+      - name: Azure OIDC login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Create migration bundle
+        shell: pwsh
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.*
+          dotnet ef migrations bundle --project .\CampusEvents.csproj --configuration Release --output .\cems-migrate.exe --self-contained true
+
+      - name: Apply migrations
+        shell: pwsh
+        env:
+          MIGRATION_CONNECTION_STRING: ${{ secrets.AZURE_SQL_MIGRATION_CONNECTION_STRING }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:MIGRATION_CONNECTION_STRING)) {
+            throw "AZURE_SQL_MIGRATION_CONNECTION_STRING is not configured."
+          }
+          .\cems-migrate.exe --connection $env:MIGRATION_CONNECTION_STRING
+
+      - name: Publish application
+        shell: pwsh
+        run: dotnet publish .\CampusEvents.csproj -c Release --no-build -o .\publish
+
+      - name: Package application
+        shell: pwsh
+        run: Compress-Archive -Path .\publish\* -DestinationPath .\cems-release.zip -Force
+
+      - name: Deploy to Azure App Service
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_WEBAPP_NAME }}
+          package: cems-release.zip
+
+      - name: HTTPS smoke test
+        shell: pwsh
+        env:
+          AZURE_WEBAPP_URL: ${{ secrets.AZURE_WEBAPP_URL }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:AZURE_WEBAPP_URL)) {
+            throw "AZURE_WEBAPP_URL is not configured."
+          }
+          $response = Invoke-WebRequest -Uri "$($env:AZURE_WEBAPP_URL.TrimEnd('/'))/Events" -MaximumRedirection 5
+          if ($response.StatusCode -ne 200) {
+            throw "Catalog smoke test returned HTTP $($response.StatusCode)."
+          }
+          "Catalog smoke test: HTTP $($response.StatusCode)" >> $env:GITHUB_STEP_SUMMARY

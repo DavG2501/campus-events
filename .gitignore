@@ -395,6 +395,12 @@ FodyWeavers.xsd
 # Local History for Visual Studio Code
 .history/
 
+# CEMS generated release and test evidence
+cems-release.zip
+cems-release.sha256
+publish/
+**/TestResults/
+
 # Windows Installer files from build outputs
 *.cab
 *.msi
