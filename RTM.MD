@@ -13,7 +13,7 @@ Evidence is reproducible from the repository. Cloud-only requirements remain **P
 | UC-007 Administrator users/categories | `AdminUsersController`, `AdminCategoriesController` | Role reflection and relational integrity tests/manual evidence | IMPLEMENTED |
 | UC-008 Administrator oversight/cancellation | `AdminController.Events/CancelEvent` | Page rendering/predicate implementation; SQL evidence pending | IMPLEMENTED / CLOUD PENDING |
 | AC-010 Automated regression evidence | `tests/Cems.Tests` and GitHub Actions | Local Release run: 9 passed, 0 failed, 0 skipped on 2026-12-08; CI uploads TRX | IMPLEMENTED LOCALLY |
-| AC-012 Cloud deployment | Azure App Service F1, OIDC, Azure workflow, Bicep, migration bundle | App `campus-events-dg` deployed successfully; HTTPS `/Events` returned 500 pending SQL; workflow/redeploy evidence pending | PENDING |
+| AC-012 Cloud deployment | Azure App Service F1, OIDC, Azure workflow, Bicep, migration bundle | App `campus-events-dg` deployed successfully; HTTPS `/Events` returned 500 pending SQL. Basic SQL attempts were blocked by `RegionDoesNotAllowProvisioning` and subscription region policy | PENDING |
 | AC-012 Release artifact | CI ZIP and SHA-256 | `cems-release.zip` SHA-256 `12B3FAAAEE48238538B0D6A5EB00A6A49A7E74A7A5E3FBF1B0768AC058C4522F` | LOCAL VERIFIED |
 | OPS-HTTP-LOG | HttpLogging middleware | Runtime log inspection | IMPLEMENTED / LIVE PENDING |
 | OPS-RECOVERY | Release ZIP, migration bundle and recovery SOP | Isolated rehearsal or documented blocker | DOCUMENTED / UNEXECUTED |

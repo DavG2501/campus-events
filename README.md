@@ -100,7 +100,7 @@ Azure deployment evidence recorded on 2026-12-08:
 - Successful CI run: [48201458338](https://github.com/DavG2501/campus-events/actions/runs/48201458338)
 - Commit SHA: `966ae5d02bc030a089f723ca3af2338d207a4d12`
 - `/Events` smoke result: **HTTP 500 - SQL persistence is pending**
-- Database migration state: **PENDING - Azure SQL Free was unavailable in the checked regions**
+- Database migration state: **BLOCKED - Azure SQL Free was unavailable; Basic attempts in `eastus`, `northcentralus` and other regions received `RegionDoesNotAllowProvisioning` or subscription location-policy restrictions**
 - Automated CD run: **PENDING - requires an approved Azure SQL migration connection**
 
 ## Repository evidence
