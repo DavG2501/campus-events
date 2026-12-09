@@ -93,20 +93,16 @@ The `CEMS-GitHub-OIDC` app registration must have a federated credential with is
 
 ## Deployment URL evidence
 
-Azure deployment evidence recorded on 2026-12-08:
+Azure deployment evidence refreshed on 2026-12-08 (Puerto Rico local time):
 
 - Working App Service URL: [https://campus-events-dg.azurewebsites.net](https://campus-events-dg.azurewebsites.net)
-- App Service: `campus-events-dg`
-- Resource group: `rg-cems`
-- Region: `East US`
-- Plan: `campus-events-dg-plan` (`F1 Free`)
-- HTTPS-only: enabled
-- Successful manual deployment ID: `c2ca41d897124fa2a72649db5841f7cf`
-- Successful CI run: [48201458338](https://github.com/DavG2501/campus-events/actions/runs/48201458338)
-- Commit SHA: `966ae5d02bc030a089f723ca3af2338d207a4d12`
-- `/Events` smoke result: **HTTP 500 - SQL persistence is pending**
-- Database migration state: **BLOCKED - Azure SQL Free was unavailable; Basic attempts in `eastus`, `northcentralus`, `westus2` and other regions received `RegionDoesNotAllowProvisioning` or subscription location-policy restrictions. Azure Portal also rejected West US 2 before server creation**
-- Automated CD run: **PENDING - requires an approved Azure SQL migration connection**
+- App Service: `campus-events-dg`, resource group `rg-cems`, East US, `F1 Free`, HTTPS-only
+- Database provider: Neon PostgreSQL, configured in App Service settings
+- Successful deployment: [workflow run 48217952218](https://github.com/DavG2501/campus-events/actions/runs/48217952218), commit `817c7b66efdfae3a1e11e3411c0ca7e227d99bd5`
+- Live checks: `/Events` and `/Account/Login` returned HTTP 200; administrator access and role persistence after removing the temporary bootstrap setting were confirmed by the user
+- Automated regression suite: 12 passed, 0 failed, 0 skipped; Release publish and Azure HTTPS smoke test succeeded
+- Remaining production evidence: organizer event lifecycle, participant registration/cancellation, SQL concurrency behavior, and event/registration persistence across an App Service restart
+- Azure SQL provisioning was blocked by subscription/region policy; Neon PostgreSQL is the active deployment database
 
 ## Repository evidence
 
