@@ -85,6 +85,8 @@ Configure these GitHub Actions secrets in the `production` environment:
 
 Set `NEON_CONNECTION_STRING` directly in the App Service configuration; do not store it in GitHub or commit it. The Neon deployment workflow does not run SQL Server migrations. When configured, the application initializes its PostgreSQL schema at startup with EF Core `EnsureCreated`.
 
+The `CEMS-GitHub-OIDC` app registration must have a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:DavG2501@318819655/campus-events@1352916028:environment:production`.
+
 ## Deployment URL evidence
 
 Azure deployment evidence recorded on 2026-12-08:
