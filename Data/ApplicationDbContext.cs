@@ -31,10 +31,14 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
 		modelBuilder.Entity<Category>(entity =>
 		{
-			entity.Property(category => category.Name)
+			var nameProperty = entity.Property(category => category.Name)
 				.IsRequired()
-				.HasMaxLength(100)
-				.UseCollation(CategoryNameCollation);
+				.HasMaxLength(100);
+
+			if (!Database.IsNpgsql())
+			{
+				nameProperty.UseCollation(CategoryNameCollation);
+			}
 
 			entity.HasIndex(category => category.Name).IsUnique();
 		});
@@ -57,13 +61,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
 			entity.ToTable("Events", table =>
 			{
+				var startBeforeEnd = Database.IsNpgsql()
+					? "\"StartDateTime\" < \"EndDateTime\""
+					: "[StartDateTime] < [EndDateTime]";
+				var capacityPositive = Database.IsNpgsql()
+					? "\"Capacity\" > 0"
+					: "[Capacity] > 0";
+
 				table.HasCheckConstraint(
 					"CK_Events_StartBeforeEnd",
-					"[StartDateTime] < [EndDateTime]");
+					startBeforeEnd);
 
 				table.HasCheckConstraint(
 					"CK_Events_CapacityPositive",
-					"[Capacity] > 0");
+					capacityPositive);
 			});
 		});
 

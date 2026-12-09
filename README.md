@@ -81,10 +81,9 @@ Configure these GitHub Actions secrets in the `production` environment:
 | `AZURE_TENANT_ID` | Azure tenant ID |
 | `AZURE_SUBSCRIPTION_ID` | Approved Azure subscription ID |
 | `AZURE_WEBAPP_NAME` | App Service resource name |
-| `AZURE_SQL_MIGRATION_CONNECTION_STRING` | Authorized migration principal connection string |
 | `AZURE_WEBAPP_URL` | Deployed HTTPS catalog URL |
 
-Before running the deployment, validate a no-charge or approved-cost Azure plan, configure the App Service runtime connection string, migration identity and SQL firewall. The workflow intentionally does not contain credentials.
+Set `NEON_CONNECTION_STRING` directly in the App Service configuration; do not store it in GitHub or commit it. The Neon deployment workflow does not run SQL Server migrations. When configured, the application initializes its PostgreSQL schema at startup with EF Core `EnsureCreated`.
 
 ## Deployment URL evidence
 

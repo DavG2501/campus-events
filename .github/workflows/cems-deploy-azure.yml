@@ -33,22 +33,6 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Create migration bundle
-        shell: pwsh
-        run: |
-          dotnet tool install --global dotnet-ef --version 10.*
-          dotnet ef migrations bundle --project .\CampusEvents.csproj --configuration Release --output .\cems-migrate.exe --self-contained true
-
-      - name: Apply migrations
-        shell: pwsh
-        env:
-          MIGRATION_CONNECTION_STRING: ${{ secrets.AZURE_SQL_MIGRATION_CONNECTION_STRING }}
-        run: |
-          if ([string]::IsNullOrWhiteSpace($env:MIGRATION_CONNECTION_STRING)) {
-            throw "AZURE_SQL_MIGRATION_CONNECTION_STRING is not configured."
-          }
-          .\cems-migrate.exe --connection $env:MIGRATION_CONNECTION_STRING
-
       - name: Publish application
         shell: pwsh
         run: dotnet publish .\CampusEvents.csproj -c Release --no-build -o .\publish

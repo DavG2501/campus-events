@@ -152,6 +152,8 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["NEON_CONNECTION_STRING"]))
     using var neonScope = app.Services.CreateScope();
     var neonContext = neonScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await neonContext.Database.EnsureCreatedAsync();
+    await neonContext.Database.ExecuteSqlRawAsync(
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Categories_Name_CaseInsensitive" ON "Categories" (LOWER("Name"));""");
 }
 
 if (app.Environment.IsDevelopment())

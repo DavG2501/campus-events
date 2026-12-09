@@ -162,12 +162,18 @@ public class AdminCategoriesController : Controller
 	private static bool IsUniqueCategoryNameViolation(DbUpdateException exception)
 	{
 		return exception.InnerException is SqlException error && (error.Number == 2601 || error.Number == 2627) &&
-			error.Message.Contains("IX_Categories_Name", StringComparison.OrdinalIgnoreCase);
+				error.Message.Contains("IX_Categories_Name", StringComparison.OrdinalIgnoreCase)
+			|| exception.InnerException is PostgresException postgresError &&
+				postgresError.SqlState == PostgresErrorCodes.UniqueViolation &&
+				postgresError.ConstraintName is "IX_Categories_Name" or "IX_Categories_Name_CaseInsensitive";
 	}
 
 	private static bool IsEventCategoryReferenceViolation(DbUpdateException exception)
 	{
 		return exception.InnerException is SqlException error && error.Number == 547 &&
-			error.Message.Contains("FK_Events_Categories_CategoryId", StringComparison.OrdinalIgnoreCase);
+				error.Message.Contains("FK_Events_Categories_CategoryId", StringComparison.OrdinalIgnoreCase)
+			|| exception.InnerException is PostgresException postgresError &&
+				postgresError.SqlState == PostgresErrorCodes.ForeignKeyViolation &&
+				postgresError.ConstraintName == "FK_Events_Categories_CategoryId";
 	}
 }

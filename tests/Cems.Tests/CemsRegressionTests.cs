@@ -85,6 +85,22 @@ public class CemsRegressionTests
     }
 
     [Fact]
+    public void PostgreSqlSchemaUsesProviderCompatibleCollationAndConstraints()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql("Host=localhost;Database=CemsTests;Username=test;Password=test")
+            .Options;
+        using var context = new ApplicationDbContext(options);
+
+        var createScript = context.Database.GenerateCreateScript();
+
+        Assert.DoesNotContain(ApplicationDbContext.CategoryNameCollation, createScript);
+        Assert.Contains("\"StartDateTime\" < \"EndDateTime\"", createScript);
+        Assert.Contains("\"Capacity\" > 0", createScript);
+        Assert.DoesNotContain("[StartDateTime]", createScript);
+    }
+
+    [Fact]
     public async Task DatabaseRejectsDuplicateUserRegistration()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");
