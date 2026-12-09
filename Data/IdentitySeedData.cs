@@ -55,6 +55,31 @@ public static class IdentitySeedData
 		await EnsureOrganizerAsync(userManager, organizerEmail!, organizerPassword!);
 	}
 
+	public static async Task PromoteExistingAdministratorAsync(IServiceProvider services, string email)
+	{
+		var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+		var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
+		var logger = services.GetRequiredService<ILoggerFactory>()
+			.CreateLogger("IdentitySeedData");
+
+		var user = await userManager.FindByEmailAsync(email);
+		if (user is null)
+		{
+			throw new InvalidOperationException(
+				"Administrator bootstrap failed because no existing account matches the configured email. Register the account before enabling BootstrapAdmin:Email.");
+		}
+
+		await EnsureRoleAsync(roleManager, RoleNames.Administrator);
+
+		if (!await userManager.IsInRoleAsync(user, RoleNames.Administrator))
+		{
+			var result = await userManager.AddToRoleAsync(user, RoleNames.Administrator);
+			EnsureSucceeded(result, "assigning the Administrator role to the configured existing account");
+		}
+
+		logger.LogInformation("Administrator role assigned to the configured existing account.");
+	}
+
 	private static void EnsureSucceeded(IdentityResult result, string operation)
 	{
 		if (result.Succeeded) return;

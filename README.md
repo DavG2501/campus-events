@@ -85,6 +85,10 @@ Configure these GitHub Actions secrets in the `production` environment:
 
 Set `NEON_CONNECTION_STRING` directly in the App Service configuration; do not store it in GitHub or commit it. The Neon deployment workflow does not run SQL Server migrations. When configured, the application initializes its PostgreSQL schema at startup with EF Core `EnsureCreated`. Event schedule and audit `DateTime` values use PostgreSQL `timestamp without time zone` to preserve campus-local wall-clock times; startup converts any earlier time-zone-aware columns to Puerto Rico local time.
 
+### One-time production administrator promotion
+
+Public registration creates a regular participant account. After the intended administrator has registered and verified that account can sign in, set the App Service app setting `BootstrapAdmin__Email` to that account's exact email address. On the next production startup, the application assigns the existing account the `Administrator` role without changing its password. Remove `BootstrapAdmin__Email` from App Service settings after the promotion succeeds, then sign out and sign back in to refresh the role claims. If the configured account does not exist, startup fails explicitly; register the account first and retry. Never place passwords in this setting, source control, or chat.
+
 The `CEMS-GitHub-OIDC` app registration must have a federated credential with issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`, and subject `repo:DavG2501@318819655/campus-events@1352916028:environment:production`.
 
 ## Deployment URL evidence

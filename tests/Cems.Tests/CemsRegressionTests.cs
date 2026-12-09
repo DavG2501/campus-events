@@ -5,10 +5,13 @@ using CampusEvents.Security;
 using CampusEvents.ViewModels;
 using CampusEvents.Controllers;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Cems.Tests;
 
@@ -199,6 +202,74 @@ public class CemsRegressionTests
         context.Events.Add(CreateEvent(category.Id, organizer.Id, "Zero Capacity", EventStatus.Draft, new DateTime(2027, 1, 2), capacity: 0));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task ConfiguredAdministratorBootstrapPromotesExistingAccountWithoutChangingPassword()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        connection.CreateCollation(
+            ApplicationDbContext.CategoryNameCollation,
+            (left, right) => string.Compare(left, right, StringComparison.OrdinalIgnoreCase));
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
+        services.AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+
+        using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await context.Database.EnsureCreatedAsync();
+
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser
+        {
+            UserName = "admin@example.test",
+            Email = "admin@example.test",
+            DisplayName = "Administrator"
+        };
+        var createResult = await userManager.CreateAsync(user, "CampusAdmin123!");
+        Assert.True(createResult.Succeeded, string.Join("; ", createResult.Errors.Select(error => error.Description)));
+
+        await IdentitySeedData.PromoteExistingAdministratorAsync(
+            scope.ServiceProvider,
+            "admin@example.test");
+
+        Assert.True(await userManager.IsInRoleAsync(user, RoleNames.Administrator));
+        Assert.True(await userManager.CheckPasswordAsync(user, "CampusAdmin123!"));
+    }
+
+    [Fact]
+    public async Task ConfiguredAdministratorBootstrapFailsWhenAccountDoesNotExist()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        connection.CreateCollation(
+            ApplicationDbContext.CategoryNameCollation,
+            (left, right) => string.Compare(left, right, StringComparison.OrdinalIgnoreCase));
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(connection));
+        services.AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>();
+
+        using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await context.Database.EnsureCreatedAsync();
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            IdentitySeedData.PromoteExistingAdministratorAsync(
+                scope.ServiceProvider,
+                "missing@example.test"));
+
+        Assert.Contains("no existing account matches", exception.Message);
     }
 
     private static ApplicationDbContext CreateContext(SqliteConnection connection)

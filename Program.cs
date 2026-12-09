@@ -183,6 +183,15 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["NEON_CONNECTION_STRING"]))
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_Categories_Name_CaseInsensitive" ON "Categories" (LOWER("Name"));""");
 }
 
+var bootstrapAdministratorEmail = builder.Configuration["BootstrapAdmin:Email"];
+if (app.Environment.IsProduction() && !string.IsNullOrWhiteSpace(bootstrapAdministratorEmail))
+{
+    using var bootstrapScope = app.Services.CreateScope();
+    await IdentitySeedData.PromoteExistingAdministratorAsync(
+        bootstrapScope.ServiceProvider,
+        bootstrapAdministratorEmail);
+}
+
 if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
